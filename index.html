@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project</title><meta name="title" content="Untitled Project"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: sans-serif; background-color: #f3f4f6; }
+        .container { max-width: 600px; }
+        .card { background-color: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); }
+        .btn { padding: 10px; background-color: #3b82f6; color: white; border-radius: 8px; border: none; cursor: pointer; transition: background-color 0.2s; }
+        .btn:hover { background-color: #2563eb; }
+        input, textarea { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; width: 100%; box-sizing: border-box; }
+        .message { padding: 12px; border-radius: 8px; margin-top: 15px; text-align: center; }
+        .success { background-color: #dcfce7; color: #16a34a; }
+        .error { background-color: #fee2e2; color: #dc2626; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #e5e7eb; padding: 10px; text-align: left; }
+        th { background-color: #f3f4f6; }
+        
+        /* Modal (Pop-up) styles */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white; padding: 20px; border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+            width: 90%; max-width: 500px;
+            position: relative;
+        }
+        .modal-close-btn {
+            position: absolute; top: 10px; right: 10px;
+            font-size: 1.5rem; cursor: pointer;
+        }
+        .bill-table th, .bill-table td { border: 1px solid #e5e7eb; padding: 8px; }
+    </style>
+
+
+    <div class="container mx-auto">
+        <h1 class="text-3xl font-bold mb-6 text-center text-green-800">WELCOME TO NAVROSE STITCHING POINT ORDER TRACK</h1>
+        
+        <div class="card mb-6">
+            <h2 class="text-xl font-bold mb-4">Enter Your Mobile Number</h2>
+            <form id="mobile-form" class="space-y-4">
+                <input type="tel" id="mobile-number" placeholder="Enter your mobile number" required="">
+                <button type="submit" class="btn w-full">View My Orders</button>
+            </form>
+            <div class="mt-4 flex flex-col md:flex-row gap-2">
+                <button onclick="openMessageModal()" class="btn w-full bg-green-500 hover:bg-green-600">
+                    <i class="fas fa-comment-dots"></i> Send a Message
+                </button>
+                <button onclick="openAppointmentModal()" class="btn w-full bg-yellow-500 hover:bg-yellow-600">
+                    <i class="fas fa-calendar-alt"></i> Book Appointment
+                </button>
+            </div>
+            <div id="status-message" class="message mt-4" style="display: none;"></div>
+        </div>
+
+        <div id="customer-data" class="card" style="display: none;">
+            <h2 class="text-xl font-bold mb-4">Order History</h2>
+            <div id="order-summary" class="bg-gray-100 p-4 rounded-lg mb-4">
+                <p><strong>Total Orders:</strong> <span id="total-orders">0</span></p>
+                <p><strong>Total Due:</strong> <span id="total-due">₹0</span></p>
+            </div>
+            <div id="order-details-table-container"></div>
+        </div>
+    </div>
+
+    <div id="bill-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="modal-close-btn" onclick="closeBillModal()">×</span>
+            <div class="text-center mb-4">
+                <h3 class="text-2xl font-bold">Navrose Stitching Point</h3>
+                <p>Customer Receipt</p>
+            </div>
+            <div class="mb-4 text-sm">
+                <p><strong>Name:</strong> <span id="bill-customer-name"></span></p>
+                <p><strong>Mobile:</strong> <span id="bill-customer-mobile"></span></p>
+                <p><strong>Bill No:</strong> <span id="bill-id"></span></p>
+                <p><strong>Date:</strong> <span id="bill-date"></span></p>
+            </div>
+            <table class="bill-table w-full mb-4">
+                <thead>
+                    <tr>
+                        <th class="text-left">Sr.No.</th>
+                        <th class="text-left">Item Description</th>
+                        <th class="text-right">Rate (₹)</th>
+                    </tr>
+                </thead>
+                <tbody id="bill-items"></tbody>
+            </table>
+            <div class="text-right font-bold text-lg">
+                <p>Grand Total: ₹<span id="bill-grand-total"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="message-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="modal-close-btn" onclick="closeMessageModal()">×</span>
+            <h2 class="text-xl font-bold mb-4">Send a Message</h2>
+            <form id="message-form" class="space-y-4">
+                <input type="text" id="msg-name" placeholder="Your Name" required="">
+                <input type="tel" id="msg-mobile" placeholder="Your Mobile Number" required="">
+                <textarea id="msg-content" rows="4" placeholder="Type your message here..." required=""></textarea>
+                <button type="submit" class="btn w-full">Send Message</button>
+            </form>
+            <div id="message-status" class="message mt-4" style="display:none;"></div>
+        </div>
+    </div>
+
+    <div id="appointment-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="modal-close-btn" onclick="closeAppointmentModal()">×</span>
+            <h2 class="text-xl font-bold mb-4">Book an Appointment</h2>
+            <form id="appointment-form" class="space-y-4">
+                <input type="text" id="appt-name" placeholder="Your Name" required="">
+                <input type="tel" id="appt-mobile" placeholder="Your Mobile Number" required="">
+                <input type="date" id="appt-date" required="">
+                <input type="time" id="appt-time" required="">
+                <textarea id="appt-notes" rows="3" placeholder="Notes (e.g., reason for appointment)"></textarea>
+                <button type="submit" class="btn w-full">Book Now</button>
+            </form>
+            <div id="appointment-status" class="message mt-4" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDSY4IQPsBKVF8Zx1wQQxhtwrhrtWSyB64",
+            authDomain: "tailor-manager-b630c.firebaseapp.com",
+            databaseURL: "https://tailor-manager-b630c-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "tailor-manager-b630c",
+            storageBucket: "tailor-manager-b630c.firebasestorage.app",
+            messagingSenderId: "175667998044",
+            appId: "1:175667998044:web:042f6c6abb00f89a036599"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        let allBookings = [];
+
+        function openMessageModal() {
+            document.getElementById('message-modal').style.display = 'flex';
+            document.getElementById('message-status').style.display = 'none';
+            // Pre-fill if mobile number is already entered
+            const mobile = document.getElementById('mobile-number').value.trim();
+            if (mobile) {
+                document.getElementById('msg-mobile').value = mobile;
+            }
+        }
+        function closeMessageModal() { document.getElementById('message-modal').style.display = 'none'; }
+
+        function openAppointmentModal() {
+            document.getElementById('appointment-modal').style.display = 'flex';
+            document.getElementById('appointment-status').style.display = 'none';
+            // Pre-fill if mobile number is already entered
+            const mobile = document.getElementById('mobile-number').value.trim();
+            if (mobile) {
+                document.getElementById('appt-mobile').value = mobile;
+            }
+        }
+        function closeAppointmentModal() { document.getElementById('appointment-modal').style.display = 'none'; }
+
+        document.getElementById('message-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const form = e.target;
+            const messageStatus = document.getElementById('message-status');
+            messageStatus.style.display = 'block';
+            messageStatus.className = 'message';
+            messageStatus.textContent = 'Sending message...';
+            
+            const messageData = {
+                name: form.elements['msg-name'].value,
+                mobile: form.elements['msg-mobile'].value,
+                content: form.elements['msg-content'].value,
+                timestamp: new Date().toISOString(),
+                status: 'unread'
+            };
+
+            try {
+                await db.collection('Messages').add(messageData);
+                messageStatus.className = 'message success';
+                messageStatus.textContent = 'Message sent successfully!';
+                form.reset();
+            } catch (error) {
+                console.error("Error sending message: ", error);
+                messageStatus.className = 'message error';
+                messageStatus.textContent = 'Failed to send message. Please try again.';
+            }
+        });
+
+        document.getElementById('appointment-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const form = e.target;
+            const appointmentStatus = document.getElementById('appointment-status');
+            appointmentStatus.style.display = 'block';
+            appointmentStatus.className = 'message';
+            appointmentStatus.textContent = 'Booking appointment...';
+            
+            const appointmentData = {
+                name: form.elements['appt-name'].value,
+                mobile: form.elements['appt-mobile'].value,
+                date: form.elements['appt-date'].value,
+                time: form.elements['appt-time'].value,
+                notes: form.elements['appt-notes'].value,
+                timestamp: new Date().toISOString(),
+                status: 'pending'
+            };
+
+            try {
+                await db.collection('Appointments').add(appointmentData);
+                appointmentStatus.className = 'message success';
+                appointmentStatus.textContent = 'Appointment booked successfully!';
+                form.reset();
+            } catch (error) {
+                console.error("Error booking appointment: ", error);
+                appointmentStatus.className = 'message error';
+                appointmentStatus.textContent = 'Failed to book appointment. Please try again.';
+            }
+        });
+
+        document.getElementById('mobile-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const mobileNumber = document.getElementById('mobile-number').value.trim();
+            const statusMessage = document.getElementById('status-message');
+            const customerData = document.getElementById('customer-data');
+            
+            if (!mobileNumber) {
+                statusMessage.style.display = 'block';
+                statusMessage.className = 'message error';
+                statusMessage.textContent = 'Please enter a mobile number.';
+                customerData.style.display = 'none';
+                return;
+            }
+
+            statusMessage.style.display = 'block';
+            statusMessage.className = 'message';
+            statusMessage.textContent = 'Searching for your data...';
+            customerData.style.display = 'none';
+
+            try {
+                const bookingsSnapshot = await db.collection('Bookings').where('customerMobile', '==', mobileNumber).get();
+                allBookings = bookingsSnapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
+
+                if (allBookings.length === 0) {
+                    statusMessage.className = 'message error';
+                    statusMessage.textContent = 'No orders found for this mobile number.';
+                    return;
+                }
+
+                const paymentIds = allBookings.map(b => b.id);
+                let allPayments = [];
+                if (paymentIds.length > 0) {
+                    const paymentsSnapshot = await db.collection('Payments').where('orderId', 'in', paymentIds).get();
+                    allPayments = paymentsSnapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
+                }
+
+                let totalDue = 0;
+                let html = `<table class="min-w-full">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Total Amt.</th>
+                                        <th>Paid Amt.</th>
+                                        <th>Due Amt.</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>`;
+
+                allBookings.forEach(booking => {
+                    const orderPayments = allPayments.filter(p => p.data.orderId === booking.id);
+                    const totalPaid = (parseFloat(booking.data.receivedPayment) || 0) + orderPayments.reduce((sum, p) => sum + parseFloat(p.data.amount), 0);
+                    const balance = (parseFloat(booking.data.totalCharges) || 0) - totalPaid;
+                    totalDue += balance;
+
+                    const statusClass = booking.data.isComplete === 'Completed' ? 'text-green-600' : 'text-red-600';
+                    const balanceClass = balance <= 0 ? 'text-green-600' : 'text-red-600';
+
+                    html += `<tr>
+                                <td>${booking.id.slice(0, 6)}...</td>
+                                <td>${booking.data.bookingDate}</td>
+                                <td class="${statusClass}">${booking.data.isComplete}</td>
+                                <td>₹${(parseFloat(booking.data.totalCharges) || 0).toFixed(2)}</td>
+                                <td>₹${totalPaid.toFixed(2)}</td>
+                                <td class="${balanceClass}">₹${balance.toFixed(2)}</td>
+                                <td><button onclick="viewBill('${booking.id}')" class="text-blue-500 hover:underline">View Bill</button></td>
+                            </tr>`;
+                });
+
+                html += `</tbody></table>`;
+                
+                document.getElementById('total-orders').textContent = allBookings.length;
+                document.getElementById('total-due').textContent = `₹${totalDue.toFixed(2)}`;
+                document.getElementById('order-details-table-container').innerHTML = html;
+                
+                statusMessage.className = 'message success';
+                statusMessage.textContent = 'Data loaded successfully!';
+                customerData.style.display = 'block';
+
+            } catch (error) {
+                console.error("Error fetching data: ", error);
+                statusMessage.className = 'message error';
+                statusMessage.textContent = 'An error occurred. Please try again later.';
+            }
+        });
+
+        function viewBill(bookingId) {
+            const booking = allBookings.find(b => b.id === bookingId);
+            if (!booking) return;
+
+            document.getElementById('bill-customer-name').textContent = booking.data.customerName;
+            document.getElementById('bill-customer-mobile').textContent = booking.data.customerMobile;
+            document.getElementById('bill-id').textContent = booking.id.slice(0, 6);
+            document.getElementById('bill-date').textContent = booking.data.bookingDate;
+
+            const itemsTable = document.getElementById('bill-items');
+            itemsTable.innerHTML = '';
+            
+            let grandTotal = 0;
+            if (booking.data.details && booking.data.details.length > 0) {
+                booking.data.details.forEach((item, index) => {
+                    const row = itemsTable.insertRow();
+                    row.innerHTML = `<td>${index + 1}</td>
+                                     <td>${item.item}</td>
+                                     <td class="text-right">${parseFloat(item.amount).toFixed(2)}</td>`;
+                    grandTotal += parseFloat(item.amount);
+                });
+            } else if (booking.data.description) {
+                const row = itemsTable.insertRow();
+                row.innerHTML = `<td>1</td>
+                                 <td>${booking.data.description}</td>
+                                 <td class="text-right">${parseFloat(booking.data.totalCharges).toFixed(2)}</td>`;
+                grandTotal = parseFloat(booking.data.totalCharges);
+            }
+
+            document.getElementById('bill-grand-total').textContent = grandTotal.toFixed(2);
+            document.getElementById('bill-modal').style.display = 'flex';
+        }
+
+        function closeBillModal() { document.getElementById('bill-modal').style.display = 'none'; }
+    </script>
+
+<script src="./script.js"></script></body></html>
